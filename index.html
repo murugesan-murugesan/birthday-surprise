@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Birthday Surprise 💖</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family:'Segoe UI', sans-serif;
+    background:linear-gradient(135deg,#ff758c,#ff7eb3);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    overflow:hidden;
+}
+
+/* Floating Hearts */
+.heart{
+    position:fixed;
+    bottom:-20px;
+    animation:floatUp 6s linear infinite;
+    color:#ff2e63;
+}
+@keyframes floatUp{
+    0%{transform:translateY(0);opacity:1;}
+    100%{transform:translateY(-110vh);opacity:0;}
+}
+
+/* Confetti */
+.confetti{
+    position:fixed;
+    width:8px;
+    height:8px;
+    background:red;
+    top:-10px;
+    animation:fall 3s linear forwards;
+}
+@keyframes fall{
+    to{
+        transform:translateY(110vh) rotate(720deg);
+        opacity:0;
+    }
+}
+
+.container{
+    background:white;
+    padding:25px;
+    border-radius:25px;
+    width:95%;
+    max-width:380px;
+    text-align:center;
+    box-shadow:0 15px 35px rgba(0,0,0,0.25);
+    z-index:2;
+}
+
+h2{ color:#ff2e63; }
+
+input{
+    width:100%;
+    padding:12px;
+    margin:8px 0;
+    border-radius:15px;
+    border:1px solid #eee;
+}
+
+button{
+    padding:12px 20px;
+    border:none;
+    border-radius:30px;
+    background:#ff2e63;
+    color:white;
+    font-size:14px;
+    margin:5px;
+}
+
+button:hover{ transform:scale(1.05); }
+
+.page{ display:none; }
+.active{ display:block; }
+
+#noBtn{ position:relative; }
+
+a{
+    display:block;
+    margin-top:10px;
+    color:#ff2e63;
+    word-break:break-all;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div id="formPage" class="page active">
+<h2>🎂 Create Surprise</h2>
+<input type="text" id="nameInput" placeholder="Birthday Name">
+<input type="text" id="wishesByInput" placeholder="Your Name">
+<input type="date" id="dobInput">
+<button onclick="submitForm()">Generate Link 💌</button>
+<div id="generatedLink"></div>
+</div>
+
+<div id="proposalPage" class="page">
+<h2 id="birthdayHeading"></h2>
+<p>Will you be mine forever? 💍</p>
+<button onclick="yesClicked()">Yes 💖</button>
+<button id="noBtn">No 😢</button>
+</div>
+
+<div id="successPage" class="page">
+<p id="wishesByText"></p>
+<h2>Best Decision Ever 💕</h2>
+</div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, addDoc, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_AUTH_DOMAIN",
+  projectId: "YOUR_PROJECT_ID",
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+/* Page Switch */
+function showPage(id){
+    document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+}
+
+/* Generate Link */
+window.submitForm = async function(){
+try{
+    let name = nameInput.value.trim();
+    let wishesBy = wishesByInput.value.trim();
+    let dob = dobInput.value;
+
+    if(!name || !wishesBy || !dob){
+        alert("Fill all fields!");
+        return;
+    }
+
+    const docRef = await addDoc(collection(db,"birthdays"),{
+        name,wishesBy,dob,createdAt:new Date()
+    });
+
+    let link = location.origin + location.pathname + "?id=" + docRef.id;
+
+    generatedLink.innerHTML =
+    `<p>Share this link 👇</p>
+     <a href="${link}" target="_blank">${link}</a>`;
+
+    nameInput.value="";
+    wishesByInput.value="";
+    dobInput.value="";
+
+}catch(err){
+    alert("Error: "+err.message);
+    console.error(err);
+}
+}
+/* YES CLICK → Confetti */
+window.yesClicked = function(){
+
+    showPage("successPage");
+
+    for(let i=0;i<120;i++){
+        let c = document.createElement("div");
+        c.className="confetti";
+        c.style.left=Math.random()*100+"vw";
+        c.style.background=`hsl(${Math.random()*360},100%,50%)`;
+        document.body.appendChild(c);
+        setTimeout(()=>c.remove(),3000);
+    }
+}
+
+/* Floating Hearts */
+setInterval(()=>{
+    let heart=document.createElement("div");
+    heart.className="heart";
+    heart.innerHTML="💖";
+    heart.style.left=Math.random()*100+"vw";
+    heart.style.fontSize=(15+Math.random()*15)+"px";
+    document.body.appendChild(heart);
+    setTimeout(()=>heart.remove(),6000);
+},500);
+
+/* Load Link Data */
+window.onload = async function(){
+
+    const params=new URLSearchParams(location.search);
+    const id=params.get("id");
+
+    if(id){
+        const snap=await getDoc(doc(db,"birthdays",id));
+        if(snap.exists()){
+            const data=snap.data();
+            showPage("proposalPage");
+            birthdayHeading.innerText="Happy Birthday "+data.name+" 🎉";
+            wishesByText.innerText="From "+data.wishesBy+" 💖";
+        }
+    }
+}
+
+/* No Button Move */
+noBtn.addEventListener("mouseover",()=>{
+    noBtn.style.left=Math.random()*60+"px";
+    noBtn.style.top=Math.random()*40+"px";
+});
+
+</script>
+</body>
+</html>
